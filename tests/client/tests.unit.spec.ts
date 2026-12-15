@@ -1,18 +1,27 @@
 import { Faker, faker } from '@faker-js/faker'
-import { describe, expect, jest, test } from '@jest/globals'
 import { Injectable, Module, ValueProvider } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import { RedisOptions } from 'ioredis'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { RedisClientProviders, RedisClientTokens } from '../../source/client'
 import { RedisClientOptionsFactory } from '../../source/client/client.interfaces'
 import { RedisClientModule } from '../../source/client/client.module'
-
-jest.mock('ioredis', () => ({
-  Redis: jest.fn().mockReturnValue({
-    quit: jest.fn(),
-  }),
-}))
+import type { Redis, RedisOptions } from 'ioredis'
 
 describe('RedisClient > Unit', () => {
+  // Клиент подменяется шпионом, а не vi.mock('ioredis'): при isolate: false мок модуля протёк бы в другие файлы
+  beforeEach(() => {
+    vi.spyOn(RedisClientProviders, 'getClient').mockReturnValue({
+      provide: RedisClientTokens.getConnection(),
+      useFactory: () => ({
+        quit: vi.fn(),
+      }) as unknown as Redis,
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('forRoot()', async() => {
     const host = faker.internet.domainName()
     const port = faker.internet.port()

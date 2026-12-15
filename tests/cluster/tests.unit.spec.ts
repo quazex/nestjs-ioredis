@@ -1,16 +1,26 @@
 import { Faker, faker } from '@faker-js/faker'
-import { describe, expect, jest, test } from '@jest/globals'
 import { Injectable, Module, ValueProvider } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { RedisClusterProviders, RedisClusterTokens } from '../../source/cluster'
 import { RedisClusterConfigFactory } from '../../source/cluster/cluster.interfaces'
 import { RedisClusterModule } from '../../source/cluster/cluster.module'
 import { RedisClusterConfig } from '../../source/cluster/cluster.types'
-
-jest.mock('ioredis', () => ({
-  Cluster: jest.fn(),
-}))
+import type { Cluster } from 'ioredis'
 
 describe('RedisCluster > Unit', () => {
+  // Кластер подменяется шпионом, а не vi.mock('ioredis'): при isolate: false мок модуля протёк бы в другие файлы
+  beforeEach(() => {
+    vi.spyOn(RedisClusterProviders, 'getCluster').mockReturnValue({
+      provide: RedisClusterTokens.getConnection(),
+      useFactory: () => ({}) as unknown as Cluster,
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('forRoot()', async() => {
     const tBuilder = Test.createTestingModule({
       imports: [

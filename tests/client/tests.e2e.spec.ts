@@ -1,28 +1,22 @@
 import { faker } from '@faker-js/faker'
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
-import { TestingRedisClientFactory } from './tests.factory'
-import { TTestingDocument } from './tests.types'
+import { describe, expect } from 'vitest'
+import { test, TTestingDocument } from '../testing'
 
 describe('Redis Standalone > E2E', () => {
-  const tModule = new TestingRedisClientFactory()
-
-  beforeAll(tModule.init.bind(tModule))
-  afterAll(tModule.close.bind(tModule))
-
-  test('Check connection', async() => {
-    const isHealth = await tModule.service.ping()
+  test('Check connection', async({ redis }) => {
+    const isHealth = await redis.service.ping()
     expect(isHealth).toBe(true)
   })
 
-  test('Check write/read operations', async() => {
+  test('Check write/read operations', async({ redis }) => {
     const document: TTestingDocument = {
       id: faker.string.uuid(),
       name: faker.person.firstName(),
       updated_at: new Date(),
     }
 
-    await tModule.service.write(document)
-    const reply = await tModule.service.read(document.id)
+    await redis.service.write(document)
+    const reply = await redis.service.read(document.id)
 
     expect(reply).toBeDefined()
     expect(reply?.name).toBe(document.name)

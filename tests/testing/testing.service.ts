@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
-import { Redis } from 'ioredis'
 import { InjectRedisClient } from '../../source/client/client.decorators'
 import { TTestingDocument } from './tests.types'
+import type { Redis } from 'ioredis'
 
 @Injectable()
 export class TestingRedisClientService {

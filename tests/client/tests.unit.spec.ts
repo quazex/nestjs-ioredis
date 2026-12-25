@@ -1,7 +1,7 @@
 import { Faker, faker } from '@faker-js/faker'
 import { Injectable, Module, ValueProvider } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest'
 import { RedisClientProviders, RedisClientTokens } from '../../source/client'
 import { RedisClientOptionsFactory } from '../../source/client/client.interfaces'
 import { RedisClientModule } from '../../source/client/client.module'
@@ -111,5 +111,25 @@ describe('RedisClient > Unit', () => {
     expect(oModule).toBeInstanceOf(RedisClientModule)
 
     await tFixture.close()
+  })
+
+  test('Closes client after HTTP server on shutdown', async() => {
+    const tBuilder = Test.createTestingModule({
+      imports: [
+        RedisClientModule.forRoot({
+          host: faker.internet.domainName(),
+        }),
+      ],
+    })
+    const tFixture = await tBuilder.compile()
+
+    // В dispose() Nest останавливает HTTP сервер и микросервисы
+    const dispose = vi.spyOn(tFixture as unknown as { dispose: () => Promise<void> }, 'dispose')
+    const client = tFixture.get<{ quit: Mock }>(RedisClientTokens.getConnection())
+
+    await tFixture.close()
+
+    expect(client.quit).toHaveBeenCalledOnce()
+    expect(client.quit).toHaveBeenCalledAfter(dispose)
   })
 })

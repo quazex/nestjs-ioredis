@@ -1,7 +1,7 @@
 import { Faker, faker } from '@faker-js/faker'
 import { Injectable, Module, ValueProvider } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest'
 import { RedisClusterProviders, RedisClusterTokens } from '../../source/cluster'
 import { RedisClusterConfigFactory } from '../../source/cluster/cluster.interfaces'
 import { RedisClusterModule } from '../../source/cluster/cluster.module'
@@ -13,7 +13,9 @@ describe('RedisCluster > Unit', () => {
   beforeEach(() => {
     vi.spyOn(RedisClusterProviders, 'getCluster').mockReturnValue({
       provide: RedisClusterTokens.getConnection(),
-      useFactory: () => ({}) as unknown as Cluster,
+      useFactory: () => ({
+        quit: vi.fn(),
+      }) as unknown as Cluster,
     })
   })
 
@@ -126,5 +128,28 @@ describe('RedisCluster > Unit', () => {
     expect(oModule).toBeInstanceOf(RedisClusterModule)
 
     await tFixture.close()
+  })
+
+  test('Closes client after HTTP server on shutdown', async() => {
+    const tBuilder = Test.createTestingModule({
+      imports: [
+        RedisClusterModule.forRoot({
+          nodes: [{
+            host: faker.internet.domainName(),
+            port: faker.internet.port(),
+          }],
+        }),
+      ],
+    })
+    const tFixture = await tBuilder.compile()
+
+    // В dispose() Nest останавливает HTTP сервер и микросервисы
+    const dispose = vi.spyOn(tFixture as unknown as { dispose: () => Promise<void> }, 'dispose')
+    const client = tFixture.get<{ quit: Mock }>(RedisClusterTokens.getConnection())
+
+    await tFixture.close()
+
+    expect(client.quit).toHaveBeenCalledOnce()
+    expect(client.quit).toHaveBeenCalledAfter(dispose)
   })
 })

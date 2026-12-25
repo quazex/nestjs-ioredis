@@ -1,16 +1,14 @@
-import { DynamicModule, Global, Module, OnModuleDestroy } from '@nestjs/common'
+import { DynamicModule, OnApplicationShutdown } from '@nestjs/common'
 import { Redis } from 'ioredis'
 import { InjectRedisClient } from './client.decorators'
 import { RedisClientAsyncOptions } from './client.interfaces'
 import { RedisClientProviders } from './client.providers'
 import { RedisClientConfig } from './client.types'
 
-@Global()
-@Module({})
-export class RedisClientModule implements OnModuleDestroy {
+export class RedisClientModule implements OnApplicationShutdown {
   constructor(@InjectRedisClient() private readonly client: Redis) {}
 
-  public async onModuleDestroy(): Promise<void> {
+  public async onApplicationShutdown(): Promise<void> {
     await this.client.quit()
   }
 
@@ -20,6 +18,7 @@ export class RedisClientModule implements OnModuleDestroy {
 
     const dynamicModule: DynamicModule = {
       module: RedisClientModule,
+      global: true,
       providers: [
         optionsProvider,
         clientProvider,
@@ -38,6 +37,7 @@ export class RedisClientModule implements OnModuleDestroy {
 
     const dynamicModule: DynamicModule = {
       module: RedisClientModule,
+      global: true,
       imports: asyncOptions.imports,
       providers: [
         optionsProvider,

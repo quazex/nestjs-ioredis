@@ -80,7 +80,7 @@ export class AppModule {}
 
 ### Connection and graceful shutdown
 
-You need to enable shutdown hooks to activate connection management when the application is shut down. You can read more about lifecycle hooks on the NestJS [documentation page](https://docs.nestjs.com/fundamentals/lifecycle-events#application-shutdown).
+The module closes the client on shutdown, after the HTTP server has stopped, so you don't need to close it yourself. Enable shutdown hooks to run this on process signals such as `SIGTERM`. You can read more about lifecycle hooks on the NestJS [documentation page](https://docs.nestjs.com/fundamentals/lifecycle-events#application-shutdown).
 
 ```typescript
 // main.ts

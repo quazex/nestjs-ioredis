@@ -1,17 +1,24 @@
-import { DynamicModule, Global, Module } from '@nestjs/common'
+import { DynamicModule, OnApplicationShutdown } from '@nestjs/common'
+import { Cluster } from 'ioredis'
+import { InjectRedisCluster } from './cluster.decorators'
 import { RedisClusterAsyncConfig } from './cluster.interfaces'
 import { RedisClusterProviders } from './cluster.providers'
 import { RedisClusterConfig } from './cluster.types'
 
-@Global()
-@Module({})
-export class RedisClusterModule {
+export class RedisClusterModule implements OnApplicationShutdown {
+  constructor(@InjectRedisCluster() private readonly cluster: Cluster) {}
+
+  public async onApplicationShutdown(): Promise<void> {
+    await this.cluster.quit()
+  }
+
   public static forRoot(options: RedisClusterConfig): DynamicModule {
     const optionsProvider = RedisClusterProviders.getConfig(options)
     const clusterProvider = RedisClusterProviders.getCluster()
 
     const dynamicModule: DynamicModule = {
       module: RedisClusterModule,
+      global: true,
       providers: [
         optionsProvider,
         clusterProvider,
@@ -30,6 +37,7 @@ export class RedisClusterModule {
 
     const dynamicModule: DynamicModule = {
       module: RedisClusterModule,
+      global: true,
       imports: asyncOptions.imports,
       providers: [
         optionsProvider,
